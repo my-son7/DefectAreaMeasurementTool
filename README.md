@@ -1,6 +1,6 @@
 # Ukur Luas Cacat Kayu
 
-Ukur luas cacat pada penampang kayu dari sebuah foto. Anda mendapat luas tiap cacat dalam cm², total luasnya, persentase cacat, dan nilai bebas cacat. Biasanya digunaakn untuk mengukur luas cacat setelah pengujian sifat pemesinan kayu (wood machining properties). Bisa juga untuk kebutuhan pengukuran lain jika diperlukan.
+Ukur luas cacat pada penampang kayu dari sebuah foto. Anda mendapat luas tiap cacat dalam cm², total luasnya, persentase cacat, dan nilai bebas cacat. Biasanya digunakan untuk mengukur luas cacat setelah pengujian sifat pemesinan kayu (wood machining properties). Bisa juga untuk kebutuhan pengukuran lain jika diperlukan.
 
 **Buka aplikasi:** https://my-son7.github.io/DefectAreaMeasurementTool/
 
@@ -26,8 +26,9 @@ Buka **Detail perhitungan** untuk melihat rumus dan angkanya.
 
 | Masalah | Solusi |
 | --- | --- |
-| Garis terputus | Geser **Kepekaan warna** atau pakai **Tambah manual** |
-| Area lain ikut terdeteksi | Pakai **Hapus manual** atau **Pena ajaib** |
+| Garis terputus | Buka **Edit deteksi**, lalu pakai **Tambah manual** |
+| Sebagian garis kurang gelap | Pakai **Pena ajaib tambah**: klik sekali untuk menambah area senada yang menyambung |
+| Area lain ikut terdeteksi | Pakai **Hapus manual** atau **Pena ajaib hapus** |
 | Cacat tanpa garis spidol | Pakai **Jiplak cacat** |
 
 Anda bisa memilih batas luas pada tepi dalam, tengah, atau tepi luar garis spidol.
