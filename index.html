@@ -51,7 +51,7 @@ td{padding:8px 0;border-bottom:1px solid var(--line)}td+td{text-align:right}tfoo
 <button data-m="batang">Jiplak penampang</button>
 </div>
 <div class="row" id="pen" hidden><button id="close">Tutup bentuk</button><button id="toggle">Sudut / lengkung</button><button id="delnode">Hapus titik</button><button id="delshape">Hapus bentuk</button></div>
-<div class="row" id="sub" hidden><button data-m="hapus">Hapus manual</button><button data-m="ajaib">Pena ajaib</button><button data-m="tambah">Tambah manual</button></div>
+<div class="row" id="sub" hidden><button data-m="hapus">Hapus manual</button><button data-m="ajaib">Pena ajaib hapus</button><button data-m="tambah">Tambah manual</button><button data-m="sambung">Pena ajaib tambah</button></div>
 <div class="row" id="brush" hidden><label>Ukuran pena <input id="size" type="range" min="1" max="100" value="25"> <input id="sizeN" type="number" min="1" max="100" value="25">%</label></div>
 <div class="row" id="magic" hidden><label>Kekuatan ajaib <input id="mag" type="range" min="1" max="100" value="40"> <input id="magN" type="number" min="1" max="100" value="40">%</label></div>
 <p id="hint">Pilih foto yang memuat penampang kayu dan acuan persegi pada bidang yang sama.</p>
@@ -73,14 +73,15 @@ warna:'Ketuk tepat pada garis spidol. Garis yang terbaca akan berwarna biru muda
 isi:'Ketuk bagian dalam tiap cacat. Garisnya harus tertutup.'};
 hints.hapus='Usap deteksi biru muda yang bukan spidol untuk menghapusnya.';
 hints.ajaib='Usap di sekitar garis: deteksi yang lebih terang atau beda warna dari spidol terhapus, warna spidol dan yang lebih gelap dipertahankan.';
+hints.sambung='Klik bagian agak gelap yang belum terdeteksi. Hanya area yang menyambung dengan titik itu yang ditambahkan. Atur jangkauannya dengan kekuatan ajaib.';
 hints.tambah='Usap di sepanjang garis yang putus atau tidak terdeteksi. Samakan ukuran pena dengan tebal garis spidol.';
 hints.jiplak=hints.batang='Ketuk untuk menaruh titik, tahan lalu geser untuk lengkung. Ketuk titik pertama untuk menutup. Geser titik atau gagang untuk mengubah; ketuk garis untuk menambah titik.';
 const pen=()=>mode==='jiplak'||mode==='batang';
 function say(t,w){$('hint').textContent=t;$('hint').className=w?'warn':''}
-function setMode(m){mode=m;sel=null;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m||(b.dataset.m==='edit'&&brush())));$('sub').hidden=!brush();
-if(brush()){lastTool=m;if(sizes[m]===null)sizes[m]=Math.min(100,Math.max(1,Math.round(thick/2/(Math.max(W,H)*.0006))));$('size').value=$('sizeN').value=sizes[m]}$('pen').hidden=!pen();$('brush').hidden=!brush();$('magic').hidden=m!=='ajaib';say(hints[m])}
+function setMode(m){mode=m;sel=null;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m||(b.dataset.m==='edit'&&editing())));$('sub').hidden=!editing();if(editing())lastTool=m;
+if(brush()){if(sizes[m]===null)sizes[m]=Math.min(100,Math.max(1,Math.round(thick/2/(Math.max(W,H)*.0006))));$('size').value=$('sizeN').value=sizes[m]}$('pen').hidden=!pen();$('brush').hidden=!brush();$('magic').hidden=m!=='ajaib'&&m!=='sambung';say(hints[m])}
 let lastTool='hapus';const sizes={hapus:25,ajaib:25,tambah:null};
-$('modes').onclick=$('sub').onclick=e=>{let m=e.target.dataset.m;if(!m)return;if(m==='edit')m=lastTool;if(!img)return say('Pilih foto dulu.',1);if((m==='isi'||m==='hapus'||m==='ajaib'||m==='tambah')&&!color)return say('Ambil warna spidol dulu (langkah 2).',1);setMode(m);render()};
+$('modes').onclick=$('sub').onclick=e=>{let m=e.target.dataset.m;if(!m)return;if(m==='edit')m=lastTool;if(!img)return say('Pilih foto dulu.',1);if((m==='isi'||m==='hapus'||m==='ajaib'||m==='tambah'||m==='sambung')&&!color)return say('Ambil warna spidol dulu (langkah 2).',1);setMode(m);render()};
 /* muat foto: tombol pilih atau seret */
 function load(f){if(!f||!f.type.startsWith('image/'))return say('Berkas harus berupa foto.',1);const i=new Image();i.onload=()=>{const s=Math.min(1,2400/Math.max(i.width,i.height));W=c.width=base.width=Math.round(i.width*s);H=c.height=base.height=Math.round(i.height*s);bg.drawImage(i,0,0,W,H);px=bg.getImageData(0,0,W,H).data;img=i;ref=[];color=null;items=[];mask=auto=null;strokes=[];sizes.tambah=null;past=[];future=[];setMode('ref');render()};i.onerror=()=>say('Foto tidak bisa dibuka. Gunakan format JPG atau PNG.',1);i.src=URL.createObjectURL(f)}
 $('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
@@ -177,6 +178,7 @@ s+=li('Total luas areal (penampang)',`${v(batang)} cm²`)+li('Persentase cacat',
 return`<ol>${s}</ol>${skip}<p>Dihitung dari angka sebelum dibulatkan, jadi hasilnya bisa berbeda 0.01.</p>`+(pc>100?'<p><b>Luas cacat melebihi penampang. Periksa kembali tanda Anda.</b></p>':'')}
 const pos=e=>{const r=c.getBoundingClientRect();return[Math.max(0,Math.min(W-1,Math.round((e.clientX-r.left)*W/r.width))),Math.max(0,Math.min(H-1,Math.round((e.clientY-r.top)*H/r.height)))]};
 function tap(p){
+if(mode==='sambung'){save();const s={grow:true,pts:[p],t:+$('mag').value};strokes=[...strokes,s];grow(s);refill();return render()}
 if(mode==='ref'){save();if(ref.length===4)ref=[];ref.push(p);if(ref.length===4){setMode('warna');if(!homography())say('Titik acuan tidak membentuk persegi. Ulangi langkah 1.',1)}}
 else if(mode==='warna'){save();let best=999;for(let y=p[1]-7;y<=p[1]+7;y++)for(let x=p[0]-7;x<=p[0]+7;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=4*(y*W+x),m=Math.min(px[i],px[i+1],px[i+2]);if(m<best){best=m;tip=[x,y];color=[px[i],px[i+1],px[i+2]]}}
 buildMask();say('Jika garis biru muda sudah utuh, pilih “3. Isi cacat”. Jika putus, geser kepekaan warna.')}
@@ -188,7 +190,7 @@ function loupe(e,p){const L=$('loupe'),l=L.getContext('2d'),s=160*W/c.getBoundin
 L.style.display='block';L.style.left=left?'auto':'8px';L.style.right=left?'8px':'auto';
 l.imageSmoothingEnabled=false;l.clearRect(0,0,320,320);l.drawImage(c,p[0]-s/2,p[1]-s/2,s,s,0,0,320,320);
 for(const[col,t]of[['#000',5],['#fff',2]]){l.strokeStyle=col;l.lineWidth=t;l.beginPath();l.moveTo(160,110);l.lineTo(160,210);l.moveTo(110,160);l.lineTo(210,160);l.stroke()}}
-const brush=()=>mode==='hapus'||mode==='ajaib'||mode==='tambah',showMask=()=>mode==='warna'||mode==='isi'||brush();
+const brush=()=>mode==='hapus'||mode==='ajaib'||mode==='tambah',editing=()=>brush()||mode==='sambung',showMask=()=>mode==='warna'||mode==='isi'||editing();
 const radius=()=>Math.max(1,$('size').value*Math.max(W,H)*.0006),lum=(r,g,b)=>.3*r+.59*g+.11*b;
 function markerColor(){const t=[[],[],[]],[tx,ty]=tip;for(let y=Math.max(0,ty-10);y<=Math.min(H-1,ty+10);y++)for(let x=Math.max(0,tx-10);x<=Math.min(W-1,tx+10);x++){const i=y*W+x;if(auto[i])for(let k=0;k<3;k++)t[k].push(px[4*i+k])}return t[0].length?t.map(v=>v.sort((a,b)=>a-b)[v.length>>1]):color}
 function dab(s,a,b,mc){const r=s.r,steps=Math.max(1,Math.ceil(dist(a,b)/Math.max(1,r/2))),m=40-s.t*.6,ct=90-s.t*.7,L=lum(...mc);
@@ -196,7 +198,12 @@ for(let k=0;k<=steps;k++){const cx=a[0]+(b[0]-a[0])*k/steps,cy=a[1]+(b[1]-a[1])*
 for(let y=Math.max(0,Math.ceil(cy-r));y<=Math.min(H-1,cy+r);y++)for(let x=Math.max(0,Math.ceil(cx-r));x<=Math.min(W-1,cx+r);x++){const i=y*W+x;if(!!mask[i]===!!s.add||(x-cx)**2+(y-cy)**2>r*r)continue;
 if(s.magic){const R=px[4*i],G=px[4*i+1],B=px[4*i+2],l=lum(R,G,B);if(l<=L+m&&(l<L-25||Math.hypot(R-mc[0],G-mc[1],B-mc[2])<ct))continue}
 mask[i]=s.add?1:0}}}
-function compose(){if(!auto){mask=null;return}mask=auto.slice();const mc=markerColor();strokes.forEach(s=>s.pts.forEach((p,i)=>dab(s,s.pts[i-1]||p,p,mc)))}
+/* tambah hanya piksel senada yang menyambung dengan titik klik */
+function grow(s){const[x,y]=s.pts[0],d=(10+s.t*.9)**2,c0=[0,0,0];let n=0;
+for(let b=Math.max(0,y-2);b<=Math.min(H-1,y+2);b++)for(let a=Math.max(0,x-2);a<=Math.min(W-1,x+2);a++){for(let k=0;k<3;k++)c0[k]+=px[4*(b*W+a)+k];n++}
+const[R,G,B]=c0.map(v=>v/n),seen=new Uint8Array(W*H),q=[y*W+x];seen[y*W+x]=1;
+while(q.length){const i=q.pop(),r=px[4*i]-R,g2=px[4*i+1]-G,b=px[4*i+2]-B;if(r*r+g2*g2+b*b>d)continue;mask[i]=1;for(const j of near(i))if(!seen[j]){seen[j]=1;q.push(j)}}}
+function compose(){if(!auto){mask=null;return}mask=auto.slice();const mc=markerColor();strokes.forEach(s=>s.grow?grow(s):s.pts.forEach((p,i)=>dab(s,s.pts[i-1]||p,p,mc)))}
 function refill(){items.forEach(it=>{if(it.seed)it.reg=fill(it.seed)})}
 function erase(a,b){dab(stroke,a,b,mcur);const r=Math.ceil(stroke.r)+2,x0=Math.max(0,Math.min(a[0],b[0])-r),y0=Math.max(0,Math.min(a[1],b[1])-r),w=Math.min(W,Math.max(a[0],b[0])+r)-x0,h=Math.min(H,Math.max(a[1],b[1])+r)-y0,d=bg.createImageData(w,h);
 for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y+y0)*W+x+x0,j=4*(y*w+x),col=[0,230,255];for(let k=0;k<3;k++)d.data[j+k]=mask[i]?(px[4*i+k]+col[k])/2:px[4*i+k];d.data[j+3]=255}
