@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ukur Luas Cacat Kayu</title>
+<meta name="claude:search" content="Alat ukur luas cacat pada penampang kayu dari foto. Pengguna menandai acuan berukuran pasti, lalu menghitung area tidak beraturan yang digaris spidol atau dijiplak dengan alat pena vektor.">
+<style>
+:root{color-scheme:light;--bg:#f5f5f4;--card:#fff;--hover:#ececea;--fg:#1c1c1e;--sub:#5c5c63;--line:#0000001a;--acc:#1f6b4f;--on:#fff;--warn:#a3341f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141416;--card:#1d1d20;--hover:#27272b;--fg:#ededee;--sub:#a9a9b0;--line:#ffffff1a;--acc:#72c8a2;--on:#0e1a14;--warn:#ff9a85}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141416;--card:#1d1d20;--hover:#27272b;--fg:#ededee;--sub:#a9a9b0;--line:#ffffff1a;--acc:#72c8a2;--on:#0e1a14;--warn:#ff9a85}
+*{box-sizing:inherit}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:24px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding-bottom:16px;margin-bottom:16px;background:repeating-linear-gradient(90deg,var(--sub) 0 1px,transparent 1px 8px) bottom/100% 4px no-repeat,repeating-linear-gradient(90deg,var(--sub) 0 1px,transparent 1px 40px) bottom/100% 8px no-repeat}
+h1{font:600 24px/1.25 Georgia,serif;margin:0}
+button,select,input[type=number]{font:inherit;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
+button{cursor:pointer;transition:background-color .12s}button:hover{background:var(--hover)}
+button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+:focus-visible,#drop:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+#theme{display:flex;gap:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0;align-items:center}
+.row>span{flex-basis:100%;margin-bottom:-8px}
+.row label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--sub)}
+#pen,#sub{gap:8px}
+#modes{display:grid;align-items:stretch;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+input[type=number]{width:72px}input[type=range]{accent-color:var(--acc);flex:1;width:96px;min-width:0}
+.row label:has([type=range]){flex:1;flex-wrap:nowrap;max-width:420px}
+@media(max-width:480px){h1{font-size:20px}#theme button{padding:4px 8px}}
+#drop{display:block;position:relative;padding:20px 16px;text-align:center;color:var(--sub);border:1px dashed var(--sub);border-radius:12px;background:var(--card);cursor:pointer}
+#drop b{display:block;color:var(--fg);font-weight:600}.over #drop,#drop:hover{border-color:var(--acc)}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#c{max-width:100%;display:block;margin:0 auto;touch-action:none;border-radius:8px}#c[width="0"]{display:none}
+#hint{margin:12px 0;padding:8px 12px;border-radius:8px;background:var(--hover)}
+#hint.warn{color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+#loupe{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);width:160px;height:160px;border:2px solid var(--acc);border-radius:50%;pointer-events:none;z-index:10;background:var(--card)}
+#reset{margin-left:auto;color:var(--warn);background:transparent}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:16px}
+td{padding:8px 0;border-bottom:1px solid var(--line)}td+td{text-align:right}tfoot td{font-weight:600}
+#det{margin:16px 0;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}summary{cursor:pointer;font-weight:600}li{margin:8px 0}b{font-weight:600}
+</style></head><body><main>
+<header><h1>Ukur luas cacat kayu</h1>
+<div id="theme" role="group" aria-label="Tema tampilan"><button data-t="light">Terang</button><button data-t="dark">Gelap</button></div></header>
+<label id="drop"><b>Pilih atau ambil foto</b>Bisa juga diseret ke sini<input id="file" type="file" accept="image/*"></label>
+<div class="row"><span>Ukuran acuan (cm)</span><label>Lebar <input id="w" type="number" value="5" min="0.1" step="0.1"></label><label>Tinggi <input id="h" type="number" value="5" min="0.1" step="0.1"></label></div>
+<div class="row"><label>Batas luas <select id="edge" style="font:inherit;padding:6px"><option value="0" selected>Tepi dalam garis</option><option value="0.5">Tengah garis</option><option value="1">Tepi luar garis</option></select></label></div>
+<div class="row" id="modes">
+<button data-m="ref">1. Sudut acuan</button>
+<button data-m="warna">2. Warna spidol</button>
+<button data-m="isi">3. Isi cacat</button>
+<button data-m="edit">Edit deteksi</button>
+<button data-m="jiplak">Jiplak cacat</button>
+<button data-m="batang">Jiplak penampang</button>
+</div>
+<div class="row" id="pen" hidden><button id="close">Tutup bentuk</button><button id="toggle">Sudut / lengkung</button><button id="delnode">Hapus titik</button><button id="delshape">Hapus bentuk</button></div>
+<div class="row" id="sub" hidden><button data-m="hapus">Hapus manual</button><button data-m="ajaib">Pena ajaib</button><button data-m="tambah">Tambah manual</button></div>
+<div class="row" id="brush" hidden><label>Ukuran pena <input id="size" type="range" min="1" max="100" value="25"> <input id="sizeN" type="number" min="1" max="100" value="25">%</label></div>
+<div class="row" id="magic" hidden><label>Kekuatan ajaib <input id="mag" type="range" min="1" max="100" value="40"> <input id="magN" type="number" min="1" max="100" value="40">%</label></div>
+<p id="hint">Pilih foto yang memuat penampang kayu dan acuan persegi pada bidang yang sama.</p>
+<canvas id="c" width="0" height="0"></canvas>
+<div class="row">
+<label>Kepekaan warna <input id="tol" type="range" min="1" max="100" value="38"> <input id="tolN" type="number" min="1" max="100" value="38">%</label>
+<button id="undo" title="Ctrl+Z">Urungkan</button><button id="redo" title="Ctrl+Y">Ulangi</button><button id="reset">Hapus semua tanda</button>
+</div>
+<table><tbody id="list"></tbody><tfoot id="foot"></tfoot></table>
+<details id="det"><summary>Detail perhitungan</summary><div id="steps"></div></details>
+</main>
+<canvas id="loupe" width="320" height="320"></canvas>
+<script>
+const $=id=>document.getElementById(id),c=$('c'),g=c.getContext('2d',{willReadFrequently:true});
+const base=document.createElement('canvas'),bg=base.getContext('2d',{willReadFrequently:true});
+let thick=1,tip,img,px,W,H,ref=[],color=null,items=[],mode='ref',mask=null,tolV='38',auto=null,strokes=[],stroke=null,mcur,edgeV='0',past=[],future=[],sel=null,drag=null,aim=null;
+const hints={ref:'Tandai 4 sudut acuan: kiri atas, kanan atas, kanan bawah, kiri bawah.',
+warna:'Ketuk tepat pada garis spidol. Garis yang terbaca akan berwarna biru muda.',
+isi:'Ketuk bagian dalam tiap cacat. Garisnya harus tertutup.'};
+hints.hapus='Usap deteksi biru muda yang bukan spidol untuk menghapusnya.';
+hints.ajaib='Usap di sekitar garis: deteksi yang lebih terang atau beda warna dari spidol terhapus, warna spidol dan yang lebih gelap dipertahankan.';
+hints.tambah='Usap di sepanjang garis yang putus atau tidak terdeteksi. Samakan ukuran pena dengan tebal garis spidol.';
+hints.jiplak=hints.batang='Ketuk untuk menaruh titik, tahan lalu geser untuk lengkung. Ketuk titik pertama untuk menutup. Geser titik atau gagang untuk mengubah; ketuk garis untuk menambah titik.';
+const pen=()=>mode==='jiplak'||mode==='batang';
+function say(t,w){$('hint').textContent=t;$('hint').className=w?'warn':''}
+function setMode(m){mode=m;sel=null;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m||(b.dataset.m==='edit'&&brush())));$('sub').hidden=!brush();
+if(brush()){lastTool=m;if(sizes[m]===null)sizes[m]=Math.min(100,Math.max(1,Math.round(thick/2/(Math.max(W,H)*.0006))));$('size').value=$('sizeN').value=sizes[m]}$('pen').hidden=!pen();$('brush').hidden=!brush();$('magic').hidden=m!=='ajaib';say(hints[m])}
+let lastTool='hapus';const sizes={hapus:25,ajaib:25,tambah:null};
+$('modes').onclick=$('sub').onclick=e=>{let m=e.target.dataset.m;if(!m)return;if(m==='edit')m=lastTool;if(!img)return say('Pilih foto dulu.',1);if((m==='isi'||m==='hapus'||m==='ajaib'||m==='tambah')&&!color)return say('Ambil warna spidol dulu (langkah 2).',1);setMode(m);render()};
+/* muat foto: tombol pilih atau seret */
+function load(f){if(!f||!f.type.startsWith('image/'))return say('Berkas harus berupa foto.',1);const i=new Image();i.onload=()=>{const s=Math.min(1,2400/Math.max(i.width,i.height));W=c.width=base.width=Math.round(i.width*s);H=c.height=base.height=Math.round(i.height*s);bg.drawImage(i,0,0,W,H);px=bg.getImageData(0,0,W,H).data;img=i;ref=[];color=null;items=[];mask=auto=null;strokes=[];sizes.tambah=null;past=[];future=[];setMode('ref');render()};i.onerror=()=>say('Foto tidak bisa dibuka. Gunakan format JPG atau PNG.',1);i.src=URL.createObjectURL(f)}
+$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('over');load(e.dataTransfer.files[0])});
+/* riwayat urungkan / ulangi */
+const copy=it=>it.nodes?{...it,nodes:it.nodes.map(n=>({p:[...n.p],a:[...n.a],b:[...n.b]}))}:{seed:it.seed};
+const snap=()=>({ref:[...ref],color,tip,auto,strokes:[...strokes],thick,tolV,edgeV,items:items.map(copy)});
+const save=(s=snap())=>{past.push(s);if(past.length>100)past.shift();future=[]};
+function step(from,to){if(!img||aim||!from.length)return;to.push(snap());({ref,color,tip,auto,strokes,thick,tolV,edgeV,items}=from.pop());compose();refill();$('tol').value=$('tolN').value=tolV;$('edge').value=edgeV;sel=null;
+if(ref.length<4&&!color&&mode==='warna')setMode('ref');if(!color&&mode==='isi')setMode('warna');render()}
+/* jalur Bezier: p = titik, a = gagang masuk, b = gagang keluar */
+const add=(u,v)=>[u[0]+v[0],u[1]+v[1]],sub=(u,v)=>[u[0]-v[0],u[1]-v[1]];
+const ctrl=(n,m)=>[n.p,add(n.p,n.b),add(m.p,m.a),m.p];
+const at=([p,q,r,s],t)=>{const u=1-t;return[0,1].map(k=>u*u*u*p[k]+3*u*u*t*q[k]+3*u*t*t*r[k]+t*t*t*s[k])};
+const segs=it=>{const N=it.nodes;return Array.from({length:it.closed?N.length:N.length-1},(_,i)=>ctrl(N[i],N[(i+1)%N.length]))};
+function split(it,i,t){const N=it.nodes,n=N[i],m=N[(i+1)%N.length],[p,q,r,s]=ctrl(n,m),L=(u,v)=>[u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t];
+if(![...n.b,...m.a].some(Boolean))return N.splice(i+1,0,{p:at([p,q,r,s],t),a:[0,0],b:[0,0]});
+const a=L(p,q),b=L(q,r),d=L(r,s),e=L(a,b),f=L(b,d),o=L(e,f);n.b=sub(a,p);m.a=sub(d,s);N.splice(i+1,0,{p:o,a:sub(e,o),b:sub(f,o)})}
+const reach=()=>14*W/c.getBoundingClientRect().width,dist=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1]);
+const sig=()=>JSON.stringify(items.map(it=>it.nodes&&[it.nodes,it.closed]));
+function penDown(p){const r=reach(),batang=mode==='batang',grab=(type,n)=>drag={type,n,off:sub(n.p,p)};
+if(sel){const n=items[sel.i].nodes[sel.n];for(const h of['a','b'])if(n[h].some(Boolean)&&dist(p,add(n.p,n[h]))<r)return grab(h,n)}
+const mine=items.map((it,i)=>[it,i]).filter(([it])=>it.nodes&&it.batang===batang),open=mine.find(([it])=>!it.closed);
+for(const[it,i]of[...mine].reverse()){const k=it.nodes.findIndex(n=>dist(p,n.p)<r);if(k>=0){if(open&&open[1]===i&&k===0&&it.nodes.length>2)it.closed=true;sel={i,n:k};return grab('p',it.nodes[k])}}
+let hit,best=r*.7;mine.forEach(([it,i])=>segs(it).forEach((s,j)=>{for(let t=.02;t<1;t+=.02){const d=dist(p,at(s,t));if(d<best){best=d;hit={it,i,j,t}}}}));
+if(hit){split(hit.it,hit.j,hit.t);sel={i:hit.i,n:hit.j+1};return grab('p',hit.it.nodes[hit.j+1])}
+if(batang&&mine.length&&!open){sel=null;return say('Penampang sudah ada. Ubah titiknya, atau pilih satu titik lalu “Hapus bentuk”.',1)}
+const n={p,a:[0,0],b:[0,0]};let i;if(open){i=open[1];open[0].nodes.push(n)}else i=items.push({nodes:[n],closed:false,batang})-1;
+sel={i,n:items[i].nodes.length-1};grab('new',n)}
+function penMove(p,alt){const{type,n,off}=drag;
+if(type==='p')n.p=add(p,off);
+else if(type==='new'){if(dist(p,n.p)>reach()*.5){n.b=sub(p,n.p);n.a=[-n.b[0],-n.b[1]]}}
+else{n[type]=sub(p,n.p);if(!alt)n[type==='a'?'b':'a']=[-n[type][0],-n[type][1]]}}
+function toggle(){if(!sel)return say('Pilih satu titik dulu.',1);save();const N=items[sel.i].nodes,L=N.length,n=N[sel.n];
+if([...n.a,...n.b].some(Boolean)){n.a=[0,0];n.b=[0,0]}else{const d=sub(N[(sel.n+1)%L].p,N[(sel.n+L-1)%L].p);n.b=[d[0]/6,d[1]/6];n.a=[-d[0]/6,-d[1]/6]}render()}
+function remove(all){if(!sel)return say('Pilih satu titik dulu.',1);save();const it=items[sel.i];
+if(all||it.nodes.length<2)items.splice(sel.i,1);else{it.nodes.splice(sel.n,1);if(it.nodes.length<3)it.closed=false}sel=null;render()}
+function finish(){const it=items.find(it=>it.nodes&&!it.closed&&it.batang===(mode==='batang'));if(!it||it.nodes.length<3)return say('Perlu minimal 3 titik untuk menutup bentuk.',1);save();it.closed=true;render()}
+/* homografi: piksel -> cm */
+function homography(){const w=+$('w').value,h=+$('h').value;if(ref.length<4||!(w>0&&h>0))return null;
+const dst=[[0,0],[w,0],[w,h],[0,h]],A=[];
+ref.forEach(([x,y],i)=>{const[X,Y]=dst[i];A.push([x,y,1,0,0,0,-x*X,-y*X,X],[0,0,0,x,y,1,-x*Y,-y*Y,Y])});
+for(let k=0;k<8;k++){let p=k;for(let r=k+1;r<8;r++)if(Math.abs(A[r][k])>Math.abs(A[p][k]))p=r;[A[k],A[p]]=[A[p],A[k]];if(Math.abs(A[k][k])<1e-9)return null;
+for(let r=0;r<8;r++)if(r!==k){const f=A[r][k]/A[k][k];for(let j=k;j<9;j++)A[r][j]-=f*A[k][j]}}
+const m=A.map((r,i)=>r[8]/r[i]);m.push(1);
+const[a,b,cc,d,e,f,gg,hh]=m;
+const det=a*(e-f*hh)-b*(d-f*gg)+cc*(d*hh-e*gg);
+return{area:(x,y)=>Math.abs(det/Math.pow(gg*x+hh*y+1,3)),
+pt:([x,y])=>{const q=gg*x+hh*y+1;return[(a*x+b*y+cc)/q,(d*x+e*y+f)/q]}}}
+function buildMask(){if(!color){auto=mask=null;return}const t=(20+(+$('tol').value-1)*160/99)**2,raw=new Uint8Array(W*H);
+for(let i=0;i<W*H;i++){const r=px[4*i]-color[0],gr=px[4*i+1]-color[1],b=px[4*i+2]-color[2];if(r*r+gr*gr+b*b<t)raw[i]=1}
+thick=lineWidth(raw,tip);const k=Math.floor(thick/4);auto=morph(morph(morph(raw,k,true),k,false),1,false);compose()}
+/* tebal garis spidol = persegi terbesar yang muat penuh di dalam garis dekat titik sampel */
+function lineWidth(m,[x,y]){const full=(a,b,r)=>{if(a<r||b<r||a+r>=W||b+r>=H)return false;for(let j=b-r;j<=b+r;j++)for(let i=a-r;i<=a+r;i++)if(!m[j*W+i])return false;return true};
+let r=0;search:while(r<40){for(let b=y-12;b<=y+12;b++)for(let a=x-12;a<=x+12;a++)if(full(a,b,r+1)){r++;continue search}break}return 2*r+1}
+/* kikis (all) atau lebarkan: membuang garis tipis seperti kisi milimeter blok */
+function morph(m,k,all){const run=(src,len,lines,step,next)=>{const out=new Uint8Array(W*H);for(let l=0;l<lines;l++){const o=l*next;let s=0,n=0;for(let i=0;i<=k&&i<len;i++){s+=src[o+i*step];n++}for(let i=0;i<len;i++){out[o+i*step]=all?+(s===n):+(s>0);const add=i+k+1,rem=i-k;if(add<len){s+=src[o+add*step];n++}if(rem>=0){s-=src[o+rem*step];n--}}}return out};return run(run(m,W,H,1,W),H,W,W,1)}
+const near=i=>{const x=i%W,n=[];if(x>0)n.push(i-1);if(x<W-1)n.push(i+1);if(i>=W)n.push(i-W);if(i<W*(H-1))n.push(i+W);return n};
+/* isi area di dalam garis, ditambah bagian garis sesuai batas ukur */
+function fill([x,y]){const s=y*W+x;if(!mask||mask[s])return null;
+const seen=new Uint8Array(W*H),inner=[s];seen[s]=1;
+for(let k=0;k<inner.length;k++){const i=inner[k],ix=i%W;if(ix===0||ix===W-1||i<W||i>=W*(H-1))return null;
+for(const j of near(i))if(!seen[j]&&!mask[j]){seen[j]=1;inner.push(j)}}
+let front=inner,band=[];const depth=1+Math.round(+$('edge').value*thick);for(let d=0;d<depth&&front.length;d++){const next=[];for(const i of front)for(const j of near(i))if(!seen[j]&&mask[j]){seen[j]=1;next.push(j)}band=band.concat(next);front=next}
+return{inner,band}}
+function areaOf(it,hm){if(!hm)return null;
+if(it.nodes){if(!it.closed)return 0;const p=segs(it).flatMap(s=>Array.from({length:32},(_,i)=>hm.pt(at(s,i/32))));let v=0;p.forEach((a,i)=>{const b=p[(i+1)%p.length];v+=a[0]*b[1]-b[0]*a[1]});return Math.abs(v)/2}
+if(!it.reg)return 0;const sum=a=>a.reduce((t,i)=>t+hm.area(i%W,(i/W)|0),0);return sum(it.reg.inner)+sum(it.reg.band)}
+function render(){if(!img)return;bg.drawImage(img,0,0,W,H);
+const d=bg.getImageData(0,0,W,H),paint=(i,col)=>{for(let k=0;k<3;k++)d.data[4*i+k]=(d.data[4*i+k]+col[k])/2};
+if(mask&&showMask())for(let i=0;i<W*H;i++)if(mask[i])paint(i,[0,230,255]);
+items.forEach(it=>it.reg&&it.reg.inner.forEach(i=>paint(i,[255,60,200])));bg.putImageData(d,0,0);overlay();table()}
+function overlay(){g.drawImage(base,0,0);const u=Math.max(W,H)/400,dot=(p,col)=>{g.fillStyle=col;g.beginPath();g.arc(...p,u*2.5,0,7);g.fill();g.stroke()};
+g.lineWidth=u*1.2;g.font=`bold ${u*14}px system-ui`;g.strokeStyle='#ffd400';
+if(ref.length){g.beginPath();ref.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));if(ref.length===4)g.closePath();g.stroke()}
+ref.forEach((p,i)=>{dot(p,'#ffd400');g.fillStyle='#ffd400';g.fillText(i+1,p[0]+u*5,p[1]-u*5)});
+let n=0;items.forEach((it,i)=>{if(it.nodes){g.strokeStyle=it.batang?'#00e676':'#ff3cc8';g.beginPath();g.moveTo(...it.nodes[0].p);segs(it).forEach(([,q,r,s])=>g.bezierCurveTo(...q,...r,...s));g.stroke();
+if(pen()&&it.batang===(mode==='batang'))it.nodes.forEach((nd,k)=>{const on=sel&&sel.i===i&&sel.n===k;if(on)for(const h of[nd.a,nd.b])if(h.some(Boolean)){const e=add(nd.p,h);g.beginPath();g.moveTo(...nd.p);g.lineTo(...e);g.stroke();dot(e,'#222')}dot(nd.p,on?'#fff':'#222')})}
+if(!it.batang){const[x,y]=it.nodes?it.nodes[0].p:it.seed;g.fillStyle='#fff';g.strokeStyle='#000';g.strokeText(++n,x+u*4,y-u*4);g.fillText(n,x+u*4,y-u*4)}});
+if(aim&&brush()){g.strokeStyle='#fff';g.beginPath();g.arc(...aim,radius(),0,7);g.stroke()}}
+function table(){const hm=homography(),f=(v,it)=>it&&it.nodes&&!it.closed?'belum ditutup':it&&it.seed&&!it.reg?'bocor, periksa garis':v===null?'menunggu acuan':v.toFixed(2)+' cm²';let n=0,total=0,batang=0,rows='';const parts=[];
+items.forEach(it=>{const a=areaOf(it,hm);if(it.batang){batang=a;rows+=`<tr><td>Penampang</td><td>${f(a,it)}</td></tr>`}else{total+=a||0;if(a)parts.push([n+1,a]);rows+=`<tr><td>Cacat ${++n}</td><td>${f(a,it)}</td></tr>`}});
+const pc=batang&&parts.length?100*total/batang:null,row=(k,v)=>`<tr><td>${k}</td><td>${v}</td></tr>`;
+$('list').innerHTML=rows;$('foot').innerHTML=n&&hm?row('Total cacat',f(total))+(pc===null?'':row('Persentase cacat',pc.toFixed(2)+'%')+row('Nilai bebas cacat',(100-pc).toFixed(2)+'%')):'';
+$('steps').innerHTML=explain(hm,parts,total,batang,pc,n)}
+function explain(hm,parts,total,batang,pc,n){if(!hm)return'<p>Tandai 4 sudut acuan dulu.</p>';if(!parts.length)return'<p>Belum ada cacat yang terukur.</p>';
+const v=x=>x.toFixed(2),li=(h,t)=>`<li><b>${h}</b><br>${t}</li>`;
+let s=li('Kalibrasi acuan',`Acuan ${+$('w').value} × ${+$('h').value} cm dipakai untuk mengubah piksel menjadi cm².`)+li('Luas tiap cacat',parts.map(([i,a])=>`Cacat ${i} = ${v(a)} cm²`).join('<br>'))+li('Luas areal cacat',`${parts.map(([,a])=>v(a)).join(' + ')} = <b>${v(total)} cm²</b>`);
+const skip=parts.length<n?`<p>${n-parts.length} bentuk belum ditutup atau bocor dan tidak dihitung.</p>`:'';
+if(pc===null)return`<ol>${s}</ol>${skip}<p>Jiplak dan tutup tepi penampang untuk mendapatkan total luas areal.</p>`;
+s+=li('Total luas areal (penampang)',`${v(batang)} cm²`)+li('Persentase cacat',`(${v(total)} ÷ ${v(batang)}) × 100% = <b>${v(pc)}%</b>`)+li('Nilai bebas cacat',`100% − ${v(pc)}% = <b>${v(100-pc)}%</b>`);
+return`<ol>${s}</ol>${skip}<p>Dihitung dari angka sebelum dibulatkan, jadi hasilnya bisa berbeda 0.01.</p>`+(pc>100?'<p><b>Luas cacat melebihi penampang. Periksa kembali tanda Anda.</b></p>':'')}
+const pos=e=>{const r=c.getBoundingClientRect();return[Math.max(0,Math.min(W-1,Math.round((e.clientX-r.left)*W/r.width))),Math.max(0,Math.min(H-1,Math.round((e.clientY-r.top)*H/r.height)))]};
+function tap(p){
+if(mode==='ref'){save();if(ref.length===4)ref=[];ref.push(p);if(ref.length===4){setMode('warna');if(!homography())say('Titik acuan tidak membentuk persegi. Ulangi langkah 1.',1)}}
+else if(mode==='warna'){save();let best=999;for(let y=p[1]-7;y<=p[1]+7;y++)for(let x=p[0]-7;x<=p[0]+7;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=4*(y*W+x),m=Math.min(px[i],px[i+1],px[i+2]);if(m<best){best=m;tip=[x,y];color=[px[i],px[i+1],px[i+2]]}}
+buildMask();say('Jika garis biru muda sudah utuh, pilih “3. Isi cacat”. Jika putus, geser kepekaan warna.')}
+else{const reg=fill(p);if(!reg)say('Area bocor atau Anda mengetuk garisnya. Pastikan garis tertutup atau naikkan kepekaan warna.',1);
+else if(items.some(it=>it.reg&&it.reg.inner.includes(p[1]*W+p[0])))say('Cacat itu sudah dihitung.');else{save();items.push({seed:p,reg});say(hints.isi)}}
+render()}
+const hide=()=>{$('loupe').style.display='none'};
+function loupe(e,p){const L=$('loupe'),l=L.getContext('2d'),s=160*W/c.getBoundingClientRect().width/4,left=e.clientX<innerWidth/2;
+L.style.display='block';L.style.left=left?'auto':'8px';L.style.right=left?'8px':'auto';
+l.imageSmoothingEnabled=false;l.clearRect(0,0,320,320);l.drawImage(c,p[0]-s/2,p[1]-s/2,s,s,0,0,320,320);
+for(const[col,t]of[['#000',5],['#fff',2]]){l.strokeStyle=col;l.lineWidth=t;l.beginPath();l.moveTo(160,110);l.lineTo(160,210);l.moveTo(110,160);l.lineTo(210,160);l.stroke()}}
+const brush=()=>mode==='hapus'||mode==='ajaib'||mode==='tambah',showMask=()=>mode==='warna'||mode==='isi'||brush();
+const radius=()=>Math.max(1,$('size').value*Math.max(W,H)*.0006),lum=(r,g,b)=>.3*r+.59*g+.11*b;
+function markerColor(){const t=[[],[],[]],[tx,ty]=tip;for(let y=Math.max(0,ty-10);y<=Math.min(H-1,ty+10);y++)for(let x=Math.max(0,tx-10);x<=Math.min(W-1,tx+10);x++){const i=y*W+x;if(auto[i])for(let k=0;k<3;k++)t[k].push(px[4*i+k])}return t[0].length?t.map(v=>v.sort((a,b)=>a-b)[v.length>>1]):color}
+function dab(s,a,b,mc){const r=s.r,steps=Math.max(1,Math.ceil(dist(a,b)/Math.max(1,r/2))),m=40-s.t*.6,ct=90-s.t*.7,L=lum(...mc);
+for(let k=0;k<=steps;k++){const cx=a[0]+(b[0]-a[0])*k/steps,cy=a[1]+(b[1]-a[1])*k/steps;
+for(let y=Math.max(0,Math.ceil(cy-r));y<=Math.min(H-1,cy+r);y++)for(let x=Math.max(0,Math.ceil(cx-r));x<=Math.min(W-1,cx+r);x++){const i=y*W+x;if(!!mask[i]===!!s.add||(x-cx)**2+(y-cy)**2>r*r)continue;
+if(s.magic){const R=px[4*i],G=px[4*i+1],B=px[4*i+2],l=lum(R,G,B);if(l<=L+m&&(l<L-25||Math.hypot(R-mc[0],G-mc[1],B-mc[2])<ct))continue}
+mask[i]=s.add?1:0}}}
+function compose(){if(!auto){mask=null;return}mask=auto.slice();const mc=markerColor();strokes.forEach(s=>s.pts.forEach((p,i)=>dab(s,s.pts[i-1]||p,p,mc)))}
+function refill(){items.forEach(it=>{if(it.seed)it.reg=fill(it.seed)})}
+function erase(a,b){dab(stroke,a,b,mcur);const r=Math.ceil(stroke.r)+2,x0=Math.max(0,Math.min(a[0],b[0])-r),y0=Math.max(0,Math.min(a[1],b[1])-r),w=Math.min(W,Math.max(a[0],b[0])+r)-x0,h=Math.min(H,Math.max(a[1],b[1])+r)-y0,d=bg.createImageData(w,h);
+for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y+y0)*W+x+x0,j=4*(y*w+x),col=[0,230,255];for(let k=0;k<3;k++)d.data[j+k]=mask[i]?(px[4*i+k]+col[k])/2:px[4*i+k];d.data[j+3]=255}
+bg.putImageData(d,x0,y0);overlay()}
+c.onpointerdown=e=>{if(!img||e.button>0)return;c.setPointerCapture(e.pointerId);aim=pos(e);
+if(pen()){const before=snap(),key=sig();penDown(aim);if(drag)Object.assign(drag,{before,key});overlay()}
+else if(brush()){stroke={magic:mode==='ajaib',add:mode==='tambah',r:radius(),t:+$('mag').value,pts:[aim],before:snap()};mcur=markerColor();strokes=[...strokes,stroke];erase(aim,aim)}
+loupe(e,aim)};
+c.onpointermove=e=>{if(!aim)return;aim=pos(e);if(drag){penMove(aim,e.altKey);overlay()}else if(stroke){const last=stroke.pts[stroke.pts.length-1];stroke.pts.push(aim);erase(last,aim)}loupe(e,aim)};
+c.onpointerup=()=>{if(!aim)return;const p=aim;aim=null;hide();
+if(stroke){save(stroke.before);delete stroke.before;stroke=null;refill();return render()}
+if(!pen())return tap(p);if(drag&&sig()!==drag.key)save(drag.before);drag=null;render()};
+c.onpointercancel=()=>{if(stroke){strokes=stroke.before.strokes;stroke=null;compose();refill()}if(drag){items=drag.before.items;sel=null;refill()}aim=drag=null;hide();render()};
+$('tol').onchange=$('edge').onchange=()=>{save();tolV=$('tol').value;edgeV=$('edge').value;$('tolN').value=tolV;buildMask();refill();render();if(items.some(it=>it.seed&&!it.reg))say('Ada area yang bocor pada pengaturan ini. Sesuaikan atau urungkan.',1)};
+$('size').onchange=()=>{sizes[mode]=+$('size').value};
+for(const id of['tol','size','mag']){const r=$(id),n=$(id+'N');r.oninput=()=>n.value=r.value;n.onchange=()=>{r.value=Math.min(100,Math.max(1,Math.round(+n.value)||1));n.value=r.value;if(r.onchange)r.onchange()}}
+$('w').oninput=$('h').oninput=()=>table();
+$('undo').onclick=()=>step(past,future);$('redo').onclick=()=>step(future,past);
+$('toggle').onclick=toggle;$('delnode').onclick=()=>remove(false);$('delshape').onclick=()=>remove(true);$('close').onclick=finish;
+$('reset').onclick=()=>{if(!img)return;save();ref=[];items=[];color=null;mask=auto=null;strokes=[];setMode('ref');render()};
+addEventListener('keydown',e=>{const t=e.target,k=e.key.toLowerCase();if(t.type==='number')return;
+if(e.ctrlKey||e.metaKey){if(k==='z'){e.preventDefault();e.shiftKey?step(future,past):step(past,future)}else if(k==='y'){e.preventDefault();step(future,past)}return}
+if(!pen()||!img||t.type==='range'||t.tagName==='SELECT')return;
+if(k==='delete'||k==='backspace'){e.preventDefault();remove(e.shiftKey)}
+else if(k==='enter'&&t.tagName!=='BUTTON')finish();
+else if(k==='escape'){sel=null;overlay()}
+else if(k.startsWith('arrow')&&sel){e.preventDefault();save();const s=e.shiftKey?10:1,n=items[sel.i].nodes[sel.n];n.p=add(n.p,{arrowleft:[-s,0],arrowright:[s,0],arrowup:[0,-s],arrowdown:[0,s]}[k]);render()}});
+setMode('ref');say('Pilih atau seret foto yang memuat penampang kayu dan acuan persegi pada bidang yang sama.');
+const root=document.documentElement,paintTheme=()=>{const t=root.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))};
+try{const t=localStorage.getItem('tema');if(t)root.dataset.theme=t}catch{}
+$('theme').onclick=e=>{const t=e.target.dataset.t;if(!t)return;root.dataset.theme=t;try{localStorage.setItem('tema',t)}catch{}paintTheme()};
+new MutationObserver(paintTheme).observe(root,{attributes:true});paintTheme();
+</script></body></html>
